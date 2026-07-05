@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MyFitPal — Hydration & Sleep Tracker</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; background:#f0f9ff; color:#0c4a6e; padding: 0 20px; }
+  h1 { color:#0369a1; }
+  .card { background:white; border-radius:12px; padding:20px; margin-top:20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .glass { width:30px; height:40px; display:inline-block; margin:3px; border:2px solid #0284c7; border-radius:4px; cursor:pointer; }
+  .filled { background:#38bdf8; }
+  button { background:#0284c7; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; margin-top:10px; }
+  input { padding:8px; border-radius:6px; border:1px solid #94a3b8; width:100px; }
+  .metric { font-size: 22px; font-weight:bold; color:#0369a1; }
+</style>
+</head>
+<body>
+<h1>💧😴 Hydration & Sleep Tracker</h1>
+
+<div class="card">
+  <h3>Water Intake (glasses of 250ml)</h3>
+  <div id="glasses"></div>
+  <p><span class="metric" id="waterCount">0</span> / 8 glasses (2L goal)</p>
+</div>
+
+<div class="card">
+  <h3>Sleep Log</h3>
+  <label>Hours slept last night:</label><br>
+  <input type="number" id="sleepHours" min="0" max="14" step="0.5">
+  <button onclick="logSleep()">Save</button>
+  <p>Last logged: <span id="sleepDisplay">Not yet logged</span></p>
+  <p>7-day average: <span class="metric" id="sleepAvg">–</span></p>
+</div>
+
+<script>
+// ---- Water tracking ----
+const GOAL_GLASSES = 8;
+let waterCount = parseInt(localStorage.getItem('mfp_water_' + todayKey())) || 0;
+
+function todayKey() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function renderGlasses() {
+  const container = document.getElementById('glasses');
+  container.innerHTML = '';
+  for (let i = 0; i < GOAL_GLASSES; i++) {
+    const glass = document.createElement('div');
+    glass.className = 'glass' + (i < waterCount ? ' filled' : '');
+    glass.onclick = () => toggleGlass(i);
+    container.appendChild(glass);
+  }
+  document.getElementById('waterCount').textContent = waterCount;
+}
+
+function toggleGlass(index) {
+  waterCount = index < waterCount ? index : index + 1;
+  localStorage.setItem('mfp_water_' + todayKey(), waterCount);
+  renderGlasses();
+}
+
+// ---- Sleep tracking ----
+function logSleep() {
+  const hours = parseFloat(document.getElementById('sleepHours').value);
+  if (isNaN(hours)) return;
+  const log = JSON.parse(localStorage.getItem('mfp_sleep_log') || '{}');
+  log[todayKey()] = hours;
+  localStorage.setItem('mfp_sleep_log', JSON.stringify(log));
+  renderSleep();
+}
+
+function renderSleep() {
+  const log = JSON.parse(localStorage.getItem('mfp_sleep_log') || '{}');
+  const today = log[todayKey()];
+  document.getElementById('sleepDisplay').textContent = today ? `${today} hrs (today)` : 'Not yet logged';
+
+  const values = Object.values(log).slice(-7);
+  const avg = values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1) : '–';
+  document.getElementById('sleepAvg').textContent = avg + (values.length ? ' hrs' : '');
+}
+
+renderGlasses();
+renderSleep();
+</script>
+</body>
+</html>
